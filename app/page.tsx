@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { createState, run, HOME, type State } from "../lib/linux";
+import { createState, HOME, type State } from "../lib/linux";
+import { run, createGitState } from "../lib/git";
+import { gitQuestions } from "../data/git/questions";
 import { grade, type Entry, type Question } from "../lib/grade";
 import { beginner } from "../data/linux/beginner";
 import { intermediate } from "../data/linux/intermediate";
@@ -8,11 +10,11 @@ import { intermediate } from "../data/linux/intermediate";
 // لإضافة مجال جديد: أضف عنصراً هنا
 const tracks = [
   { name: "Linux", questions: [...beginner, ...intermediate] },
-  { name: "Git", questions: [] as Question[] },
+  { name: "Git", questions: gitQuestions },
 ];
 type Session = { state: State; log: Entry[]; screen: { prompt: string; cmd: string; out: string; ok: boolean }[] };
 const fresh = (q: Question): Session => {
-  const state = createState(q.files, q.services);
+  const state = "git" in q ? createGitState((q as (typeof gitQuestions)[number]).git) : createState(q.files, q.services);
   if (q.start) state.cwd = q.start;
   return { state, log: [], screen: [] };
 };
@@ -35,16 +37,21 @@ function Terminal({ session, onChange }: { session: Session; onChange: (s: Sessi
     });
     setInput(""); setAt(null);
   }
+  function recall(step: number) {
+    const n = session.log.length;
+    const i = Math.max(0, Math.min(n, (at ?? n) + step));
+    setAt(i); setInput(session.log[i]?.cmd ?? "");
+  }
   function arrows(e: React.KeyboardEvent) {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
-    const n = session.log.length;
-    const i = Math.max(0, Math.min(n, (at ?? n) + (e.key === "ArrowUp" ? -1 : 1)));
-    setAt(i); setInput(session.log[i]?.cmd ?? "");
+    recall(e.key === "ArrowUp" ? -1 : 1);
   }
   return (
     <div dir="ltr" className="rounded-lg border border-slate-700 bg-black p-3 font-mono text-sm">
       <button className="float-right text-slate-400 hover:text-white" onClick={() => onChange({ ...session, screen: [] })}>Clear</button>
+      <button className="float-right px-3 text-slate-400" aria-label="previous command" onClick={() => recall(-1)}>↑</button>
+      <button className="float-right px-3 text-slate-400" aria-label="next command" onClick={() => recall(1)}>↓</button>
       <div ref={box} className="h-64 overflow-auto">
         {session.screen.map((l, i) => (
           <div key={i}>
