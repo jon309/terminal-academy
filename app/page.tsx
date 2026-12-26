@@ -47,21 +47,25 @@ function Terminal({ session, onChange }: { session: Session; onChange: (s: Sessi
     e.preventDefault();
     recall(e.key === "ArrowUp" ? -1 : 1);
   }
+  const tool = "flex h-11 min-w-11 touch-manipulation items-center justify-center rounded border border-slate-700 px-3 text-slate-300 hover:text-white active:bg-slate-800";
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault(); // يبقي لوحة المفاتيح مفتوحة
   return (
-    <div dir="ltr" className="rounded-lg border border-slate-700 bg-black p-3 font-mono text-sm">
-      <button className="float-right text-slate-400 hover:text-white" onClick={() => onChange({ ...session, screen: [] })}>Clear</button>
-      <button className="float-right px-3 text-slate-400" aria-label="previous command" onClick={() => recall(-1)}>↑</button>
-      <button className="float-right px-3 text-slate-400" aria-label="next command" onClick={() => recall(1)}>↓</button>
-      <div ref={box} className="h-64 overflow-auto">
+    <div dir="ltr" className="w-full overflow-hidden rounded-lg border border-slate-700 bg-black font-mono text-sm">
+      <div className="flex items-center gap-2 border-b border-slate-800 p-2">
+        <button type="button" className={tool} aria-label="previous command" onMouseDown={keepFocus} onClick={() => recall(-1)}>↑</button>
+        <button type="button" className={tool} aria-label="next command" onMouseDown={keepFocus} onClick={() => recall(1)}>↓</button>
+        <button type="button" className={`${tool} ml-auto`} onMouseDown={keepFocus} onClick={() => onChange({ ...session, screen: [] })}>Clear</button>
+      </div>
+      <div ref={box} className="h-64 overflow-y-auto p-3">
         {session.screen.map((l, i) => (
-          <div key={i}>
+          <div key={i} className="break-words">
             <p><span className="text-emerald-400">{l.prompt}</span> {l.cmd}</p>
-            {l.out && <pre className={`whitespace-pre-wrap ${l.ok ? "text-sky-200" : "text-red-400"}`}>{l.out}</pre>}
+            {l.out && <pre className={`whitespace-pre-wrap break-words ${l.ok ? "text-sky-200" : "text-red-400"}`}>{l.out}</pre>}
           </div>
         ))}
-        <form onSubmit={submit} className="flex gap-2">
-          <label className="text-emerald-400">{prompt(session.state)}</label>
-          <input aria-label="terminal" className="min-w-0 flex-1 bg-transparent text-base outline-none" value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={arrows} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+        <form onSubmit={submit} className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+          <label htmlFor="terminal-input" className="break-all text-emerald-400">{prompt(session.state)}</label>
+          <input id="terminal-input" aria-label="terminal" enterKeyHint="send" className="min-h-11 w-full shrink-0 border-b border-slate-700 bg-transparent text-base outline-none focus:border-emerald-400 sm:min-h-0 sm:w-auto sm:min-w-60 sm:flex-1 sm:shrink sm:border-0" value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={arrows} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} />
         </form>
       </div>
     </div>
